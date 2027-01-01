@@ -1,18 +1,23 @@
 "use client";
 import { useState } from "react";
+import { motion } from "motion/react";
+import { AlertTriangle, MessageSquareReply, Star } from "lucide-react";
 import { api } from "@/components/api";
 import CopyButton from "@/components/CopyButton";
+import Page from "@/components/Page";
 
-type Reply = {
-  sentiment: "positive" | "mixed" | "negative";
-  reply: string;
-  needs_owner_attention: boolean;
-  internal_note: string;
+type Reply = { sentiment: "positive" | "mixed" | "negative"; reply: string; needs_owner_attention: boolean; internal_note: string };
+
+const TONE = {
+  positive: "bg-success/12 text-success",
+  mixed: "bg-warn/12 text-warn",
+  negative: "bg-danger/12 text-danger",
 };
 
 export default function ReviewsPage() {
   const [reviewer, setReviewer] = useState("");
   const [stars, setStars] = useState(5);
+  const [hover, setHover] = useState(0);
   const [text, setText] = useState("");
   const [result, setResult] = useState<Reply | null>(null);
   const [loading, setLoading] = useState(false);
@@ -33,70 +38,56 @@ export default function ReviewsPage() {
   }
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-black">Reply to Google reviews</h1>
-        <p className="text-sm text-black/60">
-          Paste a review for now. Once your Google Business Profile is connected, new reviews will show up here on
-          their own.
-        </p>
-      </header>
-
-      <form onSubmit={go} className="card space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+    <Page title="Review replies" description="Paste a Google review and get a reply that sounds like you. Live review sync arrives once Google Business Profile is connected.">
+      <div className="grid gap-6 md:grid-cols-2">
+        <form onSubmit={go} className="card space-y-4">
           <div>
-            <label className="label">Reviewer name</label>
-            <input className="field" value={reviewer} onChange={(e) => setReviewer(e.target.value)} placeholder="Priya S." />
+            <label className="label" htmlFor="reviewer">Reviewer</label>
+            <input id="reviewer" className="field" value={reviewer} onChange={(e) => setReviewer(e.target.value)} placeholder="Priya S." />
           </div>
           <div>
-            <label className="label">Stars</label>
-            <div className="flex gap-1 pt-1">
+            <span className="label">Rating</span>
+            <div className="flex gap-1" onMouseLeave={() => setHover(0)}>
               {[1, 2, 3, 4, 5].map((n) => (
-                <button
-                  type="button"
-                  key={n}
-                  onClick={() => setStars(n)}
-                  className={`text-2xl ${n <= stars ? "text-amber-500" : "text-black/20"}`}
-                  aria-label={`${n} stars`}
-                >
-                  ★
+                <button type="button" key={n} aria-label={`${n} stars`} onClick={() => setStars(n)} onMouseEnter={() => setHover(n)} className="p-1 transition hover:scale-110">
+                  <Star size={26} className={n <= (hover || stars) ? "fill-accent text-accent" : "text-line-strong"} />
                 </button>
               ))}
             </div>
           </div>
-        </div>
-        <div>
-          <label className="label">Review</label>
-          <textarea className="field min-h-28" value={text} onChange={(e) => setText(e.target.value)} required />
-        </div>
-        <button className="btn" disabled={loading}>
-          {loading ? "Writing…" : "Draft reply"}
-        </button>
-        {error && <p className="text-sm text-red-700">{error}</p>}
-      </form>
+          <div>
+            <label className="label" htmlFor="review">Review</label>
+            <textarea id="review" className="field min-h-36" value={text} onChange={(e) => setText(e.target.value)} required placeholder="Paste the review here" />
+          </div>
+          <button className="btn w-full" disabled={loading}>
+            <MessageSquareReply size={16} />
+            {loading ? "Writing…" : "Draft reply"}
+          </button>
+          {error && <p className="rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
+        </form>
 
-      {result && (
-        <section className="card space-y-3">
-          <span
-            className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
-              result.sentiment === "positive"
-                ? "bg-green-100 text-green-800"
-                : result.sentiment === "mixed"
-                  ? "bg-amber-100 text-amber-800"
-                  : "bg-red-100 text-red-800"
-            }`}
-          >
-            {result.sentiment}
-          </span>
-          <p className="whitespace-pre-wrap">{result.reply}</p>
-          <CopyButton text={result.reply} />
-          {result.needs_owner_attention && result.internal_note && (
-            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-              <b>For you:</b> {result.internal_note}
-            </p>
+        <div>
+          {loading && <div className="h-64 animate-pulse rounded-[20px] bg-surface-2" />}
+          {!loading && !result && (
+            <div className="flex h-full min-h-64 flex-col items-center justify-center rounded-[20px] border border-dashed border-line-strong p-8 text-center text-sm text-muted">
+              The reply shows up here, with a private note if something needs your attention.
+            </div>
           )}
-        </section>
-      )}
-    </div>
+          {result && (
+            <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="card space-y-4">
+              <span className={`badge capitalize ${TONE[result.sentiment]}`}>{result.sentiment}</span>
+              <p className="whitespace-pre-wrap text-[16px] leading-relaxed">{result.reply}</p>
+              <CopyButton text={result.reply} label="Copy reply" />
+              {result.needs_owner_attention && result.internal_note && (
+                <p className="flex gap-2 rounded-2xl bg-warn/10 p-4 text-sm">
+                  <AlertTriangle size={16} className="mt-0.5 shrink-0 text-warn" />
+                  <span><b className="font-medium">For you:</b> {result.internal_note}</span>
+                </p>
+              )}
+            </motion.section>
+          )}
+        </div>
+      </div>
+    </Page>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Check } from "lucide-react";
 import { api } from "@/components/api";
+import Page from "@/components/Page";
 
 type Brand = {
   name: string;
@@ -61,37 +63,37 @@ export default function BrandPage() {
   }
 
   return (
-    <form onSubmit={save} className="max-w-2xl space-y-5">
-      <header>
-        <h1 className="text-2xl font-black">Brand profile</h1>
-        <p className="text-sm text-black/60">The AI reads this before writing anything for you.</p>
-      </header>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {fields.map((f) => (
-          <div key={f.key} className={f.long ? "sm:col-span-2" : ""}>
-            <label className="label">{f.label}</label>
-            {f.long ? (
-              <textarea
-                className="field min-h-20"
-                placeholder={f.placeholder}
-                value={brand[f.key] ?? ""}
-                onChange={(e) => setBrand({ ...brand, [f.key]: e.target.value })}
-              />
-            ) : (
-              <input
-                className="field"
-                placeholder={f.placeholder}
-                value={brand[f.key] ?? ""}
-                onChange={(e) => setBrand({ ...brand, [f.key]: e.target.value })}
-              />
-            )}
-          </div>
-        ))}
-      </div>
-      <div className="flex items-center gap-3">
-        <button className="btn">Save profile</button>
-        <span className="text-sm text-black/60">{status}</span>
-      </div>
-    </form>
+    <Page title="Brand profile" description="Sillu reads this before writing anything for you. The more specific, the better it sounds like you.">
+      <form onSubmit={save} className="card space-y-5 p-6">
+        <div className="grid gap-5 sm:grid-cols-2">
+          {fields.map((f) => (
+            <div key={f.key} className={f.long ? "sm:col-span-2" : ""}>
+              <label className="label" htmlFor={`brand-${f.key}`}>{f.label}</label>
+              {f.long ? (
+                <textarea
+                  id={`brand-${f.key}`}
+                  className="field min-h-24"
+                  placeholder={f.placeholder}
+                  value={brand[f.key] ?? ""}
+                  onChange={(e) => setBrand({ ...brand, [f.key]: e.target.value })}
+                />
+              ) : (
+                <input
+                  id={`brand-${f.key}`}
+                  className="field"
+                  placeholder={f.placeholder}
+                  value={brand[f.key] ?? ""}
+                  onChange={(e) => setBrand({ ...brand, [f.key]: e.target.value })}
+                />
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="flex items-center gap-3 border-t border-line pt-5">
+          <button className="btn"><Check size={16} /> Save profile</button>
+          <span className="text-sm text-muted">{status}</span>
+        </div>
+      </form>
+    </Page>
   );
 }

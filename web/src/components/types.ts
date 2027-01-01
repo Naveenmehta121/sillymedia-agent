@@ -25,8 +25,8 @@ export type ExpertRequest = {
 export const when = (iso?: string) =>
   iso ? new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "No time set";
 
-export const STATUS_LABEL: Record<ExpertRequest["status"], string> = {
-  open: "🕐 Waiting for an expert",
-  in_progress: "🛠️ Expert is on it",
-  resolved: "✅ Done",
+export const STATUS_LABEL: Record<ExpertRequest["status"], { text: string; cls: string }> = {
+  open: { text: "Waiting for an expert", cls: "bg-accent-2/15 text-accent-2" },
+  in_progress: { text: "Expert is on it", cls: "bg-accent-3/12 text-accent-3" },
+  resolved: { text: "Done", cls: "bg-success/12 text-success" },
 };

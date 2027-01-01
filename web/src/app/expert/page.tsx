@@ -1,10 +1,18 @@
 "use client";
 import { useEffect, useState } from "react";
+import { motion } from "motion/react";
+import { Bot, Camera, Megaphone, MessageSquareWarning, Palette, Send, User } from "lucide-react";
 import { api } from "@/components/api";
-import Sillu from "@/components/Sillu";
+import Page from "@/components/Page";
+import Empty from "@/components/Empty";
 import { type ExpertRequest, STATUS_LABEL, when } from "@/components/types";
 
-const IDEAS = ["Plan a product photo shoot", "Set up Meta ads for ₹5,000", "Handle an angry customer on Instagram", "Design a new logo / menu card"];
+const IDEAS = [
+  { icon: Camera, text: "Plan a product photo shoot" },
+  { icon: Megaphone, text: "Set up Meta ads for ₹5,000" },
+  { icon: MessageSquareWarning, text: "Handle an angry customer on Instagram" },
+  { icon: Palette, text: "Design a new menu card" },
+];
 
 export default function ExpertPage() {
   const [requests, setRequests] = useState<ExpertRequest[]>([]);
@@ -34,60 +42,55 @@ export default function ExpertPage() {
   }
 
   return (
-    <div className="max-w-3xl space-y-6">
-      <header className="flex items-center gap-3">
-        <Sillu mood={sent ? "celebrate" : "happy"} size={64} />
-        <div>
-          <h1 className="text-2xl font-black">Ask a human expert</h1>
-          <p className="text-sm text-black/60">
-            Sillu handles the daily work. For the big stuff, the SillyMedia team steps in, usually within one working day.
-          </p>
-        </div>
-      </header>
-
-      <form onSubmit={submit} className="card space-y-3">
+    <Page title="Ask an expert" description="Sillu handles the daily work. For shoots, ads, design or a tricky customer, a SillyMedia expert steps in, usually within one working day.">
+      <form onSubmit={submit} className="card space-y-4">
         <div className="flex flex-wrap gap-2">
           {IDEAS.map((i) => (
-            <button type="button" key={i} className="btn-ghost rounded-full text-xs" onClick={() => setRequest(i)}>
-              {i}
+            <button type="button" key={i.text} className="chip" onClick={() => setRequest(i.text)}>
+              <i.icon size={14} /> {i.text}
             </button>
           ))}
         </div>
         <div>
-          <label className="label">What do you need?</label>
-          <textarea className="field min-h-20" value={request} onChange={(e) => setRequest(e.target.value)} required />
+          <label className="label" htmlFor="request">What do you need?</label>
+          <textarea id="request" className="field min-h-24" value={request} onChange={(e) => setRequest(e.target.value)} required />
         </div>
         <div>
-          <label className="label">Anything we should know? (optional)</label>
-          <input className="field" placeholder="Deadline, budget, links…" value={context} onChange={(e) => setContext(e.target.value)} />
+          <label className="label" htmlFor="context">Anything we should know?</label>
+          <input id="context" className="field" placeholder="Deadline, budget, links" value={context} onChange={(e) => setContext(e.target.value)} />
         </div>
         <div className="flex items-center gap-3">
-          <button className="btn">🤝 Send to the team</button>
-          {sent && <span className="text-sm font-semibold">Sent! An expert will reply here.</span>}
-          {error && <span className="text-sm text-red-700">{error}</span>}
+          <button className="btn"><Send size={15} /> Send to the team</button>
+          {sent && <span className="text-sm font-medium text-success">Sent. An expert will reply here.</span>}
+          {error && <span className="text-sm text-danger">{error}</span>}
         </div>
       </form>
 
-      <section className="space-y-2">
-        <h2 className="font-bold">Your requests</h2>
-        {requests.length === 0 && <p className="text-sm text-black/50">No requests yet.</p>}
-        {[...requests].reverse().map((r) => (
-          <article key={r.id} className="card space-y-2">
-            <div className="flex items-center justify-between gap-2 text-xs text-black/50">
-              <span>
-                {r.from === "agent" ? "💬 Via Sillu" : "🙋 You asked"} · {when(r.createdAt)}
-              </span>
-              <span className="font-semibold text-black/70">{STATUS_LABEL[r.status]}</span>
-            </div>
-            <p className="text-sm font-medium">{r.request}</p>
-            {r.response && (
-              <p className="whitespace-pre-wrap rounded-xl bg-green-50 p-3 text-sm text-green-900">
-                <b>SillyMedia team:</b> {r.response}
-              </p>
-            )}
-          </article>
-        ))}
-      </section>
-    </div>
+      <h2 className="mb-3 mt-10 text-sm font-medium text-muted">Your requests</h2>
+      {requests.length === 0 ? (
+        <Empty title="No requests yet" body="Ask for anything above, or just tell Sillu in chat that you need a human." />
+      ) : (
+        <ul className="space-y-3">
+          {[...requests].reverse().map((r, i) => (
+            <motion.li key={r.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} className="card space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+                <span className="flex items-center gap-1.5">
+                  {r.from === "agent" ? <Bot size={14} /> : <User size={14} />}
+                  {r.from === "agent" ? "Via Sillu" : "You asked"} · {when(r.createdAt)}
+                </span>
+                <span className={`badge ${STATUS_LABEL[r.status].cls}`}>{STATUS_LABEL[r.status].text}</span>
+              </div>
+              <p className="font-medium">{r.request}</p>
+              {r.response && (
+                <div className="rounded-2xl bg-surface-2 p-4 text-[15px]">
+                  <p className="mb-1 text-xs font-medium text-muted">SillyMedia team</p>
+                  <p className="whitespace-pre-wrap">{r.response}</p>
+                </div>
+              )}
+            </motion.li>
+          ))}
+        </ul>
+      )}
+    </Page>
   );
 }

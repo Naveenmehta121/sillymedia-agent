@@ -3,7 +3,9 @@
 // done-with-you clients and answer expert requests.
 // TODO: put this behind staff login once auth is added.
 import { useEffect, useState } from "react";
+import { ArrowRight, CornerUpLeft, Inbox, PlayCircle, Send } from "lucide-react";
 import { api } from "@/components/api";
+import Page from "@/components/Page";
 import { type ExpertRequest, type Post, STATUS_LABEL, when } from "@/components/types";
 
 export default function DeskPage() {
@@ -17,30 +19,28 @@ export default function DeskPage() {
   useEffect(load, []);
 
   return (
-    <div className="space-y-8">
-      <header>
-        <h1 className="text-2xl font-black">🧑‍💼 Team desk</h1>
-        <p className="text-sm text-black/60">
-          For SillyMedia staff: check posts before they reach the client, and answer requests Sillu couldn&apos;t handle.
-        </p>
-      </header>
+    <Page wide title="Team desk" description="For SillyMedia staff: check posts before they reach the client, and answer what Sillu handed over.">
+      <div className="grid gap-8 lg:grid-cols-2">
+        <section>
+          <h2 className="mb-3 text-sm font-medium text-muted">Posts to review · {posts.length}</h2>
+          {posts.length === 0 && <Quiet text="Nothing to review." />}
+          <div className="space-y-3">{posts.map((p) => <ReviewPost key={p.id} post={p} onDone={load} />)}</div>
+        </section>
+        <section>
+          <h2 className="mb-3 text-sm font-medium text-muted">Open requests · {requests.length}</h2>
+          {requests.length === 0 && <Quiet text="Inbox zero." />}
+          <div className="space-y-3">{requests.map((r) => <AnswerRequest key={r.id} req={r} onDone={load} />)}</div>
+        </section>
+      </div>
+    </Page>
+  );
+}
 
-      <section className="space-y-3">
-        <h2 className="font-bold">Posts to review ({posts.length})</h2>
-        {posts.length === 0 && <p className="text-sm text-black/50">Nothing to review.</p>}
-        {posts.map((p) => (
-          <ReviewPost key={p.id} post={p} onDone={load} />
-        ))}
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="font-bold">Open requests ({requests.length})</h2>
-        {requests.length === 0 && <p className="text-sm text-black/50">Inbox zero. 🎉</p>}
-        {requests.map((r) => (
-          <AnswerRequest key={r.id} req={r} onDone={load} />
-        ))}
-      </section>
-    </div>
+function Quiet({ text }: { text: string }) {
+  return (
+    <p className="flex items-center gap-2 rounded-[20px] border border-dashed border-line-strong p-6 text-sm text-muted">
+      <Inbox size={16} /> {text}
+    </p>
   );
 }
 
@@ -58,19 +58,13 @@ function ReviewPost({ post, onDone }: { post: Post; onDone: () => void }) {
   }
   return (
     <article className="card space-y-3">
-      <div className="text-xs font-semibold uppercase text-black/50">
-        {post.platform} · {when(post.scheduledFor)}
-      </div>
-      <textarea className="field min-h-28" value={caption} onChange={(e) => setCaption(e.target.value)} />
-      <input className="field" placeholder="Note for the client (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-      <div className="flex gap-2">
-        <button className="btn" onClick={() => act("expert_pass")}>
-          Looks good → send to client
-        </button>
-        <button className="btn-ghost" onClick={() => act("reject")}>
-          Back to drafts
-        </button>
-        {error && <span className="text-sm text-red-700">{error}</span>}
+      <p className="text-sm text-muted">{post.platform} · {when(post.scheduledFor)}</p>
+      <textarea aria-label="Caption" className="field min-h-28" value={caption} onChange={(e) => setCaption(e.target.value)} />
+      <input aria-label="Note for the client" className="field" placeholder="Note for the client (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+      <div className="flex flex-wrap gap-2">
+        <button className="btn" onClick={() => act("expert_pass")}>Send to client <ArrowRight size={15} /></button>
+        <button className="btn-ghost" onClick={() => act("reject")}><CornerUpLeft size={15} /> Back to drafts</button>
+        {error && <span className="text-sm text-danger">{error}</span>}
       </div>
     </article>
   );
@@ -88,24 +82,18 @@ function AnswerRequest({ req, onDone }: { req: ExpertRequest; onDone: () => void
     }
   }
   return (
-    <article className="card space-y-2">
-      <div className="flex justify-between text-xs text-black/50">
-        <span>
-          {req.from === "agent" ? "Via Sillu" : "From client"} · {when(req.createdAt)}
-        </span>
-        <span>{STATUS_LABEL[req.status]}</span>
+    <article className="card space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+        <span>{req.from === "agent" ? "Via Sillu" : "From client"} · {when(req.createdAt)}</span>
+        <span className={`badge ${STATUS_LABEL[req.status].cls}`}>{STATUS_LABEL[req.status].text}</span>
       </div>
-      <p className="text-sm font-medium">{req.request}</p>
-      {req.context && <p className="text-xs text-black/60">Context: {req.context}</p>}
-      <textarea className="field min-h-20" placeholder="Reply to the client" value={response} onChange={(e) => setResponse(e.target.value)} />
-      <div className="flex gap-2">
-        <button className="btn-ghost" onClick={() => save("in_progress")}>
-          Mark in progress
-        </button>
-        <button className="btn" onClick={() => save("resolved")} disabled={!response.trim()}>
-          Send reply & resolve
-        </button>
-        {error && <span className="text-sm text-red-700">{error}</span>}
+      <p className="font-medium">{req.request}</p>
+      {req.context && <p className="text-sm text-muted">{req.context}</p>}
+      <textarea aria-label="Reply" className="field min-h-24" placeholder="Reply to the client" value={response} onChange={(e) => setResponse(e.target.value)} />
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-ghost" onClick={() => save("in_progress")}><PlayCircle size={15} /> Mark in progress</button>
+        <button className="btn" onClick={() => save("resolved")} disabled={!response.trim()}><Send size={15} /> Reply & resolve</button>
+        {error && <span className="text-sm text-danger">{error}</span>}
       </div>
     </article>
   );
