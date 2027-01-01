@@ -1,4 +1,4 @@
-// The "Silly Agent": a chat assistant that can act on the workspace through tools.
+// "Sillu", the SillyMedia agent: a chat assistant that can act on the workspace through tools.
 // The loop runs in this app (Messages API tool runner), so every tool is just a
 // function over our own data. Real integrations (Instagram publishing, Google
 // reviews, WhatsApp) get added here as more tools once their APIs are connected.
@@ -8,12 +8,16 @@ import { z } from "zod";
 import { client, MODEL, FALLBACK, brandContext, MARKETER_PERSONA } from "./claude";
 import {
   getBrand,
+  getSettings,
   listPosts,
   addPost,
   updatePost,
   listReminders,
   addReminder,
   completeReminder,
+  addExpertRequest,
+  listExpertRequests,
+  routeForScheduling,
 } from "./store";
 import { generatePosts, generateReviewReply } from "./generators";
 
@@ -23,9 +27,14 @@ const tools = [
   betaZodTool({
     name: "get_calendar",
     description:
-      "List all saved posts (drafts, scheduled, published) and reminders. Use before planning so you don't duplicate content.",
+      "List all saved posts (with their status: draft, expert_review, pending_approval, scheduled, published), reminders and requests with the human expert team. Use before planning so you don't duplicate content.",
     inputSchema: z.object({}),
-    run: async () => JSON.stringify({ posts: await listPosts(), reminders: await listReminders() }),
+    run: async () =>
+      JSON.stringify({
+        posts: await listPosts(),
+        reminders: await listReminders(),
+        expert_requests: await listExpertRequests(),
+      }),
   }),
   betaZodTool({
     name: "draft_posts",
@@ -44,7 +53,7 @@ const tools = [
   betaZodTool({
     name: "save_post",
     description:
-      "Save a post to the content calendar. Give scheduled_for (ISO 8601 with timezone offset) to schedule it, or leave it out to keep it as a draft.",
+      "Save a post to the content calendar. Leave scheduled_for out to keep it as a draft. With scheduled_for (ISO 8601 with timezone offset), the post goes wherever the owner's settings send it: straight to the schedule, to the owner's approvals, or to a SillyMedia expert for review first. The result's status says which.",
     inputSchema: z.object({
       platform: z.string(),
       caption: z.string(),
@@ -53,8 +62,9 @@ const tools = [
       image_prompt: z.string(),
       scheduled_for: z.string().optional(),
     }),
-    run: async (i) =>
-      JSON.stringify(
+    run: async (i) => {
+      const settings = await getSettings();
+      return JSON.stringify(
         await addPost({
           platform: i.platform,
           caption: i.caption,
@@ -62,18 +72,20 @@ const tools = [
           visualIdea: i.visual_idea,
           imagePrompt: i.image_prompt,
           scheduledFor: i.scheduled_for,
-          status: i.scheduled_for ? "scheduled" : "draft",
+          status: i.scheduled_for ? routeForScheduling(settings, "agent") : "draft",
         }),
-      ),
+      );
+    },
   }),
   betaZodTool({
     name: "reschedule_post",
     description: "Change when a saved post goes out, or move it back to draft by leaving scheduled_for empty.",
     inputSchema: z.object({ id: z.string(), scheduled_for: z.string().optional() }),
     run: async ({ id, scheduled_for }) => {
+      const settings = await getSettings();
       const post = await updatePost(id, {
         scheduledFor: scheduled_for,
-        status: scheduled_for ? "scheduled" : "draft",
+        status: scheduled_for ? routeForScheduling(settings, "agent") : "draft",
       });
       if (!post) throw new Error(`No post with id ${id}`);
       return JSON.stringify(post);
@@ -110,22 +122,41 @@ const tools = [
       return JSON.stringify(r);
     },
   }),
+  betaZodTool({
+    name: "ask_expert",
+    description:
+      "Hand a task to a human marketing expert at SillyMedia. Use when the owner asks for a person, or the job needs human skills: a photo/video shoot, ad budgets and campaign strategy, a sensitive complaint or PR issue, design work, or anything you can't do well. The expert replies in the app, usually within one working day.",
+    inputSchema: z.object({
+      request: z.string().describe("What the owner needs, written so the expert can act without asking again"),
+      context: z.string().optional().describe("Useful background: deadlines, budget, links, what's been tried"),
+    }),
+    run: async (r) => JSON.stringify(await addExpertRequest({ ...r, from: "agent" })),
+  }),
 ];
 
 export async function runAgent(history: Msg[], timezone: string) {
-  const brand = await getBrand();
+  const [brand, settings] = await Promise.all([getBrand(), getSettings()]);
   const now = new Date().toLocaleString("en-IN", { timeZone: timezone, dateStyle: "full", timeStyle: "short" });
 
   const system = `${MARKETER_PERSONA}
 
-You are chatting with the business owner inside the SillyMedia app. You can plan content, draft posts, save and schedule them to the calendar, draft review replies and set reminders using your tools.
+You are "Sillu", the cheerful AI marketing agent inside the SillyMedia app, chatting with the business owner. You can plan content, draft posts, save and schedule them, draft review replies, set reminders, and hand work to SillyMedia's human experts.
 - Act when the ask is clear; ask one short question when it isn't.
 - Before saving or scheduling anything, show the owner what you'll save unless they already told you to go ahead.
+- After saving, tell the owner where it went: scheduled, waiting for their approval (Approvals tab), or with a SillyMedia expert for review.
+- You're part of a hybrid team: when a human would do the job better, or the owner asks for a person, use ask_expert and say a SillyMedia expert will reply in the app.
 - Publishing to Instagram/Facebook, fetching Google reviews, image and video generation, and WhatsApp/email sending are not connected yet. Say so plainly if asked, and offer what you can do now (drafts, image prompts, scripts, schedules).
-- Keep replies short and skimmable. Use the owner's language.
+- Keep replies short, warm and skimmable, with the odd emoji. Use the owner's language.
 
 ## Brand profile
-${brandContext(brand)}`;
+${brandContext(brand)}
+
+## Plan
+${
+    settings.plan === "done_with_you"
+      ? "Done-with-you: a SillyMedia expert reviews every scheduled post before it goes out, and experts are available for bigger jobs."
+      : `Self-serve. ${settings.autoSchedulePosts ? "The owner lets you schedule posts without asking." : "Posts you schedule wait for the owner's approval."} Experts are available on request.`
+  }`;
 
   const runner = client.beta.messages.toolRunner({
     model: MODEL,
@@ -143,6 +174,13 @@ ${brandContext(brand)}`;
     ],
   });
 
+  // Note which tools ran, so the UI can react (🎉 when something got scheduled, etc.).
+  const actions: string[] = [];
+  for await (const message of runner) {
+    for (const block of message.content) {
+      if (block.type === "tool_use") actions.push(block.name);
+    }
+  }
   const final = await runner.runUntilDone();
 
   // Keep the history append-only (system notes included): the API rejects
@@ -163,6 +201,7 @@ ${brandContext(brand)}`;
       final.stop_reason === "refusal"
         ? "Sorry, I can't help with that one. Try asking another way."
         : text || "Done.",
+    actions,
     messages,
   };
 }

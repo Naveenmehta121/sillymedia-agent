@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { client, MODEL, FALLBACK, brandContext, MARKETER_PERSONA } from "./claude";
-import type { Brand } from "./store";
+import type { Brand, Brief, Post, Reminder, ExpertRequest } from "./store";
 
 export class GenerationError extends Error {}
 
@@ -73,6 +73,41 @@ Rules for the reply:
 - Reply in the same language the reviewer used.`;
 
   return runParse(ReviewReplySchema, brand, prompt, 4000);
+}
+
+// ---------- Daily brief (the proactive part) ----------
+
+export const BriefSchema = z.object({
+  headline: z.string().describe("One upbeat line summarising the day for the owner"),
+  today: z.array(z.string()).describe("What is going out or due today, one line each. Empty if nothing."),
+  needs_you: z.array(z.string()).describe("Things waiting on the owner: approvals, expert replies, overdue reminders. Empty if nothing."),
+  post_ideas: z
+    .array(z.object({ title: z.string(), why_now: z.string(), platform: z.string() }))
+    .describe("2-3 timely post ideas: upcoming festivals, local events, days of the week, seasons, gaps in the calendar"),
+  tip: z.string().describe("One practical marketing tip for this business, specific, under 30 words"),
+});
+
+export async function generateBrief(
+  brand: Brand | null,
+  data: { date: string; weekday: string; posts: Post[]; reminders: Reminder[]; expertRequests: ExpertRequest[] },
+): Promise<Omit<Brief, "date" | "createdAt">> {
+  const upcoming = data.posts
+    .filter((p) => p.status !== "published")
+    .map((p) => ({ platform: p.platform, status: p.status, when: p.scheduledFor ?? null, caption: p.caption.slice(0, 120) }));
+  const reminders = data.reminders.filter((r) => !r.done).map((r) => ({ text: r.text, due: r.dueAt }));
+  const expert = data.expertRequests
+    .filter((r) => r.status !== "resolved" || r.updatedAt.startsWith(data.date))
+    .map((r) => ({ request: r.request.slice(0, 120), status: r.status, answered: Boolean(r.response) }));
+
+  const prompt = `Write today's morning brief for the owner. Today is ${data.weekday}, ${data.date}.
+
+Their calendar (posts not yet published): ${JSON.stringify(upcoming)}
+Open reminders: ${JSON.stringify(reminders)}
+Requests with the SillyMedia expert team: ${JSON.stringify(expert)}
+
+Only list items that really are for today or waiting on the owner. For post ideas, think about Indian festivals, national days, local events and seasons in the next 1-2 weeks, and gaps in their calendar. Be brief: the owner reads this on their phone.`;
+
+  return runParse(BriefSchema, brand, prompt, 8000);
 }
 
 // ---------- shared ----------

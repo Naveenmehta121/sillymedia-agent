@@ -2,6 +2,13 @@ import { Suspense } from "react";
 import { listPosts, listReminders } from "@/lib/store";
 
 
+const LABEL: Record<string, string> = {
+  expert_review: "🤝 with expert",
+  pending_approval: "✅ needs your OK",
+  scheduled: "📅 scheduled",
+  published: "🚀 published",
+};
+
 const fmt = (iso?: string) =>
   iso
     ? new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })
@@ -31,7 +38,7 @@ async function CalendarPageContent() {
         {scheduled.map((p) => (
           <li key={p.id} className="card">
             <div className="text-xs font-semibold uppercase text-black/50">
-              {fmt(p.scheduledFor)} · {p.platform} · {p.status}
+              {fmt(p.scheduledFor)} · {p.platform} · {LABEL[p.status]}
             </div>
             <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm">{p.caption}</p>
           </li>

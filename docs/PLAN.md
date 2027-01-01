@@ -15,6 +15,33 @@ AI doesn't remove the need for marketing. It removes the need to pay people to t
 
 **Positioning line:** *"Your AI marketing team, with humans on call."*
 
+### Muse and Duet: what to copy, where to win
+
+Two big "AI agent for your work" products set what customers will expect:
+
+- **Meta's Muse for Small Business** connects to a business's Instagram, Facebook and Meta ad accounts (plus Shopify, Canva, Klaviyo). It analyses performance and reviews and helps plan growth. It's free for most uses, with $20 and $100 a month tiers, and owners set what it may do without asking. ([Meta](https://about.fb.com/news/2026/09/introducing-muse-small-business/), [TechCrunch](https://techcrunch.com/2026/09/29/meta-is-expanding-its-ai-agent-muse-to-small-businesses/))
+- **Claude Duet** (Anthropic) is a proactive agent: it works on tasks you hand it, checks connected apps several times a day, sends a morning brief, and asks before sensitive actions. Tools like SocialPilot already sell connectors so Duet can draft and schedule posts. ([Digital Trends](https://www.digitaltrends.com/computing/anthropic-unveils-claude-duet-ai-agent/), [SocialPilot](https://www.socialpilot.co/fr/mcp/claude-duet))
+
+**Copy the pattern** (now in the app): a named agent with a personality (**Sillu**), a morning brief, an approvals inbox, "what may the agent do alone" settings, and chat as the main way to get work done.
+
+**Don't compete on the Meta-only basics.** Muse is free and lives inside Meta, so "write an Instagram caption" alone won't sell. Win on what they don't do:
+
+1. **Humans in the loop:** a real SillyMedia expert reviews posts and takes on shoots, ads and crises. Neither Muse nor Duet has a marketing team behind it.
+2. **Everything outside Meta:** Google reviews and Business Profile, WhatsApp, local SEO, LinkedIn, YouTube.
+3. **India-first:** Hinglish and regional languages, festival calendar, rupee pricing, WhatsApp-first support.
+4. **Be where the agents are (later):** publish a SillyMedia connector (an MCP server) so a client who already uses Duet or another agent can say "ask SillyMedia to make this week's posts", just as SocialPilot did.
+
+### The hybrid model in the product
+
+| | Self-serve | Done-with-you |
+|---|---|---|
+| Who writes | Sillu | Sillu |
+| Who checks a post | The owner (Approvals) | A SillyMedia expert (Team desk), then the owner |
+| Auto-scheduling | Optional toggle | Only after the expert's OK |
+| Big jobs (shoot, ads, PR) | "Ask a human expert", billed per request | Included |
+
+The **Team desk** page is where SillyMedia staff review posts and answer requests, so one person can look after many clients.
+
 ### Business model: hybrid, not pure software
 
 Use the product to make the agency more profitable *and* sell it on its own:
@@ -71,6 +98,10 @@ The **agent** is Claude with tools. Every capability (draft post, schedule, publ
 ## 4. Roadmap
 
 ### Phase 0: MVP (this repo, done)
+- **Sillu**, the agent mascot, with moods and emoji reactions
+- Morning brief (on demand, or daily at 8am IST from a scheduled job)
+- Approvals inbox; settings for what Sillu may do on its own
+- Hybrid: Self-serve vs Done-with-you plans, "Ask a human expert", and a Team desk for SillyMedia staff
 - Brand profile used by every generation
 - AI post generator (multi-variant captions, hashtags, visual idea, image prompt, best time)
 - Google review reply drafts with sentiment and owner alerts
@@ -95,6 +126,7 @@ The **agent** is Claude with tools. Every capability (draft post, schedule, publ
 
 ### Phase 3: mobile app and scale
 - Expo app (Android first): approvals, chat, calendar, push notifications
+- SillyMedia connector (MCP server) so clients can use Sillu's tools from Claude Duet and other agents
 - White-label for other agencies
 - Ads helper (Meta ad copy, audiences, budget suggestions), with humans approving spend
 - Vernacular expansion (Marathi, Tamil, Telugu, Bengali, Gujarati)

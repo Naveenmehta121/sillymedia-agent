@@ -48,7 +48,7 @@ export default function CreatePage() {
   async function save(i: number, when: string) {
     const idea = ideas[i];
     try {
-      await api("/api/posts", {
+      const { post } = await api<{ post: { status: string } }>("/api/posts", {
         platform: form.platform,
         caption: idea.caption,
         hashtags: idea.hashtags,
@@ -56,7 +56,13 @@ export default function CreatePage() {
         imagePrompt: idea.image_prompt,
         scheduledFor: when ? new Date(when).toISOString() : undefined,
       });
-      setSaved({ ...saved, [i]: when ? "Scheduled" : "Saved as draft" });
+      const label: Record<string, string> = {
+        draft: "Saved as draft 📝",
+        scheduled: "Scheduled 🎉",
+        expert_review: "Sent to your SillyMedia expert 🤝",
+        pending_approval: "Waiting in Approvals ✅",
+      };
+      setSaved({ ...saved, [i]: label[post.status] ?? "Saved" });
     } catch (err) {
       setSaved({ ...saved, [i]: (err as Error).message });
     }
